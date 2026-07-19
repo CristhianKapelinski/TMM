@@ -1524,6 +1524,7 @@ def chart_all_llms(versions_data, versions, sem_campos, version_llms=None):
         ax.set_xticks(x)
         ax.set_xticklabels(llm_names, fontsize=10, fontweight='bold')
         ax.set_ylim(0, 1.12); ax.set_ylabel(ylabel, fontsize=10)
+        ax.set_title(title, fontsize=12, fontweight='bold', pad=10)
         ax.grid(axis='y', alpha=0.35, linewidth=0.5)
         ax.spines[['top', 'right']].set_visible(False)
         ver_handles = ax.get_legend_handles_labels()[0]

@@ -5165,7 +5165,7 @@
       "metrica_principal": "N/A"
     }
   },
-  "run_timestamp": "2026-07-19 06:11:56",
+  "run_timestamp": "2026-07-19 07:27:38",
   "file_hashes": {
     "baseline": {
       "path": "baselines/native/vulnnet_scans_openvas.csv",
