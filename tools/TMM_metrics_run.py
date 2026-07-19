@@ -1216,6 +1216,7 @@ def chart_omission_hallucination(versions, version_dfs, baseline_df, version_llm
         ax.set_xticklabels(fields, rotation=35, ha='right', fontsize=10)
         ax.margins(x=0.03)
         ax.set_ylabel('Rate (%)', fontsize=11)
+        ax.set_title(title, fontsize=12, fontweight='bold', pad=10)
         y_max = max((max(v) for v in rates_dict.values() if v), default=0)
         ax.set_ylim(-2, max(y_max + 10, 30))
         ax.grid(axis='y', alpha=0.30, linewidth=0.5)
