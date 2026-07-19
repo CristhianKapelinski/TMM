@@ -1,11 +1,11 @@
 # Architecture and Code Structure
 
-This document describes the organization and main components of MulitaMiner.
+This document describes the organization and main components of TMM.
 
 ## Project Structure
 
 ```
-MulitaMiner/
+TMM/
 ├── main.py                              # Main CLI script (entry point for extraction)
 ├── requirements.txt                     # Python dependencies
 ├── README.md                            # Documentation

@@ -1,6 +1,6 @@
 # Diagrama de Fluxo de Dados
 
-Fluxo de dados do MulitaMiner: do PDF de entrada até o relatório final, com métricas opcionais. Diagramas em Mermaid; entradas, transformações e saídas são listadas explicitamente em cada estágio.
+Fluxo de dados do TMM: do PDF de entrada até o relatório final, com métricas opcionais. Diagramas em Mermaid; entradas, transformações e saídas são listadas explicitamente em cada estágio.
 
 ---
 

@@ -1,6 +1,6 @@
 # Installation Guide
 
-This document provides detailed installation instructions for MulitaMiner.
+This document provides detailed installation instructions for TMM.
 
 ## System Requirements
 
@@ -12,10 +12,7 @@ This document provides detailed installation instructions for MulitaMiner.
 
 ### 1. Clone the Repository
 
-```bash
-git clone https://github.com/AnonShield/MulitaMiner.git
-cd MulitaMiner
-```
+> **Anonymous review link**: For double-blind peer review, browse the anonymized code at (web browsing/zip download only — this service does not support `git clone`).
 
 ### 2. Install Dependencies
 

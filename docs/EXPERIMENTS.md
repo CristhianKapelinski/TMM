@@ -1,6 +1,6 @@
 # Experiments
 
-This document describes the experiments conducted to validate MulitaMiner, as presented in the paper.
+This document describes the experiments conducted to validate TMM, as presented in the paper.
 
 ## Ground Truth Baselines
 

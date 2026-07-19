@@ -68,7 +68,7 @@ def main() -> int:
     started = datetime.now()
 
     print("=" * 70)
-    print("[METRICS] MulitaMiner — chart pipeline")
+    print("[METRICS] TMM — chart pipeline")
     print(f"[METRICS] roots:  {[str(r) for r in args.root]}")
     print(f"[METRICS] output: {args.output_dir}")
     print("=" * 70)

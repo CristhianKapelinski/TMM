@@ -1,7 +1,7 @@
 """
 TMM_metrics_run.py
 ==================
-Pipeline completo do MulitaMiner: recebe baseline e versões via CLI,
+Pipeline completo do TMM: recebe baseline e versões via CLI,
 calcula todas as métricas e gera o xlsx com tabelas e gráficos.
 
 USO
@@ -1551,7 +1551,7 @@ def build_xlsx(versions_data, versions, baseline_path, xlsx_path, version_pairs=
     sem_campos = [c for c in CAMPO_ORDER
                   if CAMPO_META.get(c,{}).get('tipo') == 'Semântico' and c != 'references']
     version_llms = version_llms or {}
-    subtitle   = f'MulitaMiner — {", ".join(versions)} | {Path(baseline_path).name}'
+    subtitle   = f'TMM — {", ".join(versions)} | {Path(baseline_path).name}'
 
     # Load raw DataFrames for omission/hallucination analysis
     def _strip_df_quotes(df):
@@ -1582,7 +1582,7 @@ def build_xlsx(versions_data, versions, baseline_path, xlsx_path, version_pairs=
     n_ver = len(versions); total_cols = 3 + n_ver*3
 
     ws.merge_cells(f'A1:{get_column_letter(total_cols)}1')
-    c = ws['A1']; c.value = 'MulitaMiner — Metrics Comparison by Version'
+    c = ws['A1']; c.value = 'TMM — Metrics Comparison by Version'
     c.font = Font(bold=True, color='FFFFFF', name='Arial', size=16)
     c.fill = PatternFill('solid', start_color=PALETTE['dark'])
     c.alignment = Alignment(horizontal='center', vertical='center')
@@ -1767,7 +1767,7 @@ def parse_versions_arg(versions_arg):
 
 def main():
     parser = argparse.ArgumentParser(
-        description='MulitaMiner — compute metrics and generate xlsx in one command',
+        description='TMM — compute metrics and generate xlsx in one command',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -1852,7 +1852,7 @@ Examples:
         prev_hashes = {}; prev_versions = {}
 
     print(f'\n{"="*60}')
-    print(f'  MulitaMiner Metrics Pipeline')
+    print(f'  TMM Metrics Pipeline')
     print(f'  Run       : {run_ts}')
     print(f'  Baseline  : {args.baseline}')
     print(f'  Output    : {args.xlsx}')
@@ -1986,7 +1986,7 @@ def generate_md_report(md_path, versions, versions_data, version_llms, baseline,
     lines = []
 
     lines += [
-        '# MulitaMiner — Metrics Report',
+        '# TMM — Metrics Report',
         '',
         f'**Generated:** {run_ts}  ',
         f'**Baseline:** `{baseline}`  ',

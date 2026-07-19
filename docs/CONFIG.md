@@ -1,6 +1,6 @@
 # Configuration Guide
 
-This document covers all configuration options for MulitaMiner.
+This document covers all configuration options for TMM.
 
 ## API Key Configuration
 
@@ -35,7 +35,7 @@ JSON configuration files use the `${VARIABLE_NAME}` syntax to reference variable
 
 ## Token Calculation
 
-MulitaMiner automatically calculates optimal chunk sizes based on:
+TMM automatically calculates optimal chunk sizes based on:
 
 ### Calculation Strategy
 

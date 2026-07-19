@@ -1,6 +1,6 @@
 # Usage Guide
 
-Complete guide for using MulitaMiner with all available options.
+Complete guide for using TMM with all available options.
 
 ## CLI Interface
 

@@ -1,10 +1,10 @@
 # Extensibility Guide
 
-This document explains how to extend MulitaMiner with new scanners and LLM providers.
+This document explains how to extend TMM with new scanners and LLM providers.
 
 ## Adding a New Scanner
 
-MulitaMiner was designed to be easily expanded, allowing integration of new scanners (extraction tools) without changing the system core.
+TMM was designed to be easily expanded, allowing integration of new scanners (extraction tools) without changing the system core.
 
 ### 1. Create a Prompt Template
 
@@ -34,7 +34,7 @@ Define: scanner name, template path, consolidation fields (`consolidation_field`
 
 ### 3. (Optional) Custom Block Logic
 
-MulitaMiner segments reports into **blocks** (preserving report structure) before dividing into **chunks** (respecting token limits). This ensures the LLM processes related vulnerabilities together.
+TMM segments reports into **blocks** (preserving report structure) before dividing into **chunks** (respecting token limits). This ensures the LLM processes related vulnerabilities together.
 
 - **OpenVAS** example: Blocks group by `(severity, port, protocol)` — naturally preserving report sessions
 - **Tenable** example: Blocks group by severity — logically grouping related vulnerabilities
@@ -364,7 +364,7 @@ Check the log file to verify consolidation worked correctly!
 
 ## Adding a New LLM
 
-MulitaMiner supports multiple LLM providers with a flexible, extensible architecture:
+TMM supports multiple LLM providers with a flexible, extensible architecture:
 
 ### Provider Types
 
