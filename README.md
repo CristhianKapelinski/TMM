@@ -107,11 +107,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for complete dependency details.
 
 ### 1. Clone the Repository
 
-```bash
-git clone https://github.com/AnonShield/TMM.git
-cd TMM
-```
-
 > **Anonymous review link**: For double-blind peer review, browse the anonymized code at https://anonymous.4open.science/anonymize/TMM-C3A2 (web browsing/zip download only — this service does not support `git clone`).
 
 ### 2. Create Virtual Environment
