@@ -230,7 +230,24 @@ def bc(ws, row, col, val=None, bold=False, italic=False, halign='center',
     if bg:     c.fill = PatternFill('solid', start_color=bg)
     return c
 
+# ── Vector figure export (paper) ───────────────────────────────────────────
+# Set via --figdir/--paper-layout: every chart is also written as PDF+SVG
+# (vector, tight bbox) under FIGDIR, named by the chart slug.
+FIGDIR = None
+PAPER_LAYOUT = False
+_CURRENT_FIG_NAME = None
+
+def export_vector(fig, name=None):
+    """Save fig as <FIGDIR>/<name>.pdf and .svg (vector). No-op without --figdir."""
+    name = name or _CURRENT_FIG_NAME
+    if not (FIGDIR and name):
+        return
+    for ext in ('.pdf', '.svg'):
+        fig.savefig(Path(FIGDIR) / f'{name}{ext}',
+                    bbox_inches='tight', facecolor='white')
+
 def fig_to_buf(fig, dpi=180):
+    export_vector(fig)
     buf = io.BytesIO()
     fig.savefig(buf, format='png', dpi=dpi, bbox_inches='tight', facecolor='white')
     buf.seek(0)
@@ -713,9 +730,10 @@ def chart_overview(versions_data, versions, all_campos, version_llms=None):
     n_ver = len(versions); n_campo = len(all_campos)
     version_llms = version_llms or {}
     cell_w = max(0.48, 8.0 / max(n_campo, 1))
-    cell_h = max(0.40, 6.0 / max(n_ver, 1))
+    # Paper: células mais baixas comprimem o espaço vertical do heatmap.
+    cell_h = max(0.32 if PAPER_LAYOUT else 0.40, 6.0 / max(n_ver, 1))
     fig_w  = max(n_campo * cell_w + 4.0, 13)
-    fig_h  = max(n_ver   * cell_h + 2.0,  5.0)
+    fig_h  = max(n_ver   * cell_h + (1.6 if PAPER_LAYOUT else 2.0),  5.0)
 
     fig, ax = plt.subplots(figsize=(fig_w, fig_h))
     fig.subplots_adjust(left=0.30, right=0.74, top=0.91, bottom=0.20)
@@ -1193,9 +1211,15 @@ def chart_omission_hallucination(versions, version_dfs, baseline_df, version_llm
             LLM_PAL[llm] = FALLBACK[i % len(FALLBACK)]
 
     x = np.arange(n_fields)
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 12),
-                                   gridspec_kw={'hspace': 0.50})
-    fig.subplots_adjust(left=0.05, right=0.66, top=0.93, bottom=0.10)
+    if PAPER_LAYOUT:
+        # Altura comprimida: menos espaço vertical no paper sem perder leitura.
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 9),
+                                       gridspec_kw={'hspace': 0.55})
+        fig.subplots_adjust(left=0.05, right=0.70, top=0.92, bottom=0.11)
+    else:
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 12),
+                                       gridspec_kw={'hspace': 0.50})
+        fig.subplots_adjust(left=0.05, right=0.66, top=0.93, bottom=0.10)
 
     def _draw(ax, rates_dict, title, tcol):
         import matplotlib.lines as mlines, matplotlib.patches as mpatches
@@ -1384,8 +1408,14 @@ def _build_omission_matrix(wb, versions, version_dfs, baseline_df, version_llms=
     VER_MK = {'TMMv1': ('o', 160), 'TMMv2': ('s', 160), 'TMMv3': ('D', 160)}
 
     X_MAX = 21; Y_MAX = 8
-    fig, ax = plt.subplots(figsize=(10, 6))
-    fig.subplots_adjust(left=0.10, right=0.72, top=0.88, bottom=0.13)
+    if PAPER_LAYOUT:
+        # Mais alto e estreito, legenda embaixo: casa com o painel de linhas
+        # (omission_halluc) quando usados lado a lado no paper.
+        fig, ax = plt.subplots(figsize=(6.8, 7.2))
+        fig.subplots_adjust(left=0.12, right=0.97, top=0.97, bottom=0.24)
+    else:
+        fig, ax = plt.subplots(figsize=(10, 6))
+        fig.subplots_adjust(left=0.10, right=0.72, top=0.88, bottom=0.13)
     ax.set_facecolor('white')
     ax.set_xlabel('Omission Rate (%) — avg across fields',  fontsize=11, labelpad=6)
     ax.set_ylabel('Hallucination Rate (%) — avg across fields', fontsize=11, labelpad=6)
@@ -1419,9 +1449,15 @@ def _build_omission_matrix(wb, versions, version_dfs, baseline_df, version_llms=
         mlines.Line2D([], [], color='#555', marker='D', ls='none', ms=8, label='TMMv3'),
         mlines.Line2D([], [], color='#E65100', ls='--', lw=1.2, label='Omission > 20%'),
     ]
-    ax.legend(handles=llm_h + ver_h, fontsize=10, loc='upper left',
-              bbox_to_anchor=(1.02, 1.0), borderaxespad=0, framealpha=0.92)
+    if PAPER_LAYOUT:
+        ax.legend(handles=llm_h + ver_h, fontsize=9, loc='upper center',
+                  bbox_to_anchor=(0.5, -0.10), ncol=3, borderaxespad=0,
+                  framealpha=0.92, columnspacing=1.0, handletextpad=0.5)
+    else:
+        ax.legend(handles=llm_h + ver_h, fontsize=10, loc='upper left',
+                  bbox_to_anchor=(1.02, 1.0), borderaxespad=0, framealpha=0.92)
 
+    export_vector(fig, 'omission_summary')
     import io
     buf_sc = io.BytesIO()
     fig.savefig(buf_sc, format='png', dpi=150, bbox_inches='tight')
@@ -1477,8 +1513,14 @@ def chart_all_llms(versions_data, versions, sem_campos, version_llms=None):
 
     bw  = min(0.70 / n_vl, 0.28)
     x   = np.arange(n_llm)
-    fig, axes = plt.subplots(1, 2, figsize=(20, 6))
-    fig.subplots_adjust(wspace=0.62, left=0.06, right=0.86, top=0.88, bottom=0.16)
+    if PAPER_LAYOUT:
+        # Empilhado (2x1): proporção próxima do quadrado para uso lado a lado
+        # com o heatmap Overview em meia coluna, sem esmagar os painéis.
+        fig, axes = plt.subplots(2, 1, figsize=(10.5, 7.6))
+        fig.subplots_adjust(hspace=0.52, left=0.09, right=0.78, top=0.94, bottom=0.09)
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(20, 6))
+        fig.subplots_adjust(wspace=0.62, left=0.06, right=0.86, top=0.88, bottom=0.16)
 
     panels = [
         (axes[0], sem_campos, 'rouge_l',
@@ -1718,9 +1760,12 @@ def build_xlsx(versions_data, versions, baseline_path, xlsx_path, version_pairs=
             baseline_df, version_llms),
     ))
 
+    global _CURRENT_FIG_NAME
     for title, bg, fn in charts:
         print(f'  Building {title}...')
+        _CURRENT_FIG_NAME = re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')
         buf, img_w, img_h = fn()
+        _CURRENT_FIG_NAME = None
         make_chart_sheet(wb, title, subtitle, bg, buf, img_w, img_h)
 
     # ── Omission Summary ──────────────────────────────────────────────────
@@ -1810,8 +1855,18 @@ Examples:
                         help='Output xlsx path')
     parser.add_argument('--db', default=None,
                         help='Optional: save metrics DB as JSON for later reuse')
+    parser.add_argument('--figdir', default=None,
+                        help='Optional: also export every chart as vector PDF+SVG into this directory')
+    parser.add_argument('--paper-layout', action='store_true',
+                        help='Compact, vertically-optimized chart layouts for paper figures')
 
     args = parser.parse_args()
+
+    global FIGDIR, PAPER_LAYOUT
+    if args.figdir:
+        FIGDIR = Path(args.figdir)
+        FIGDIR.mkdir(parents=True, exist_ok=True)
+    PAPER_LAYOUT = args.paper_layout
 
     if not Path(args.baseline).exists():
         print(f'ERROR: Baseline file not found: {args.baseline}')
