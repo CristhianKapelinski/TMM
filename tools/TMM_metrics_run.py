@@ -567,7 +567,8 @@ def discrete_heatmap(ax, matrix, xlabels, ylabels, cell=1.0,
     ax.tick_params(length=0, pad=3); ax.spines[:].set_visible(False); ax.set_aspect('equal')
 
 def sci_heatmap(ax, fig, data_2d, col_labels, row_labels, fmt='.2f',
-                ann_fontsize=8, add_colorbar=True):
+                ann_fontsize=8, add_colorbar=True,
+                label_fontsize=None, cbar_fontsize=7.5):
     """
     Publication-quality heatmap using imshow.
     data_2d: list[list] or 2D array, None = absent cell.
@@ -608,9 +609,11 @@ def sci_heatmap(ax, fig, data_2d, col_labels, row_labels, fmt='.2f',
         ax.axhline(y, color='white', linewidth=0.6, zorder=4)
 
     ax.set_xticks(range(n_col))
-    ax.set_xticklabels(col_labels, rotation=40, ha='right')
+    ax.set_xticklabels(col_labels, rotation=40, ha='right',
+                       **({'fontsize': label_fontsize} if label_fontsize else {}))
     ax.set_yticks(range(n_row))
-    ax.set_yticklabels(row_labels)
+    ax.set_yticklabels(row_labels,
+                       **({'fontsize': label_fontsize} if label_fontsize else {}))
     ax.tick_params(length=0, pad=3)
     ax.spines[:].set_visible(False)
 
@@ -618,9 +621,9 @@ def sci_heatmap(ax, fig, data_2d, col_labels, row_labels, fmt='.2f',
         cbar = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02, aspect=25,
                             boundaries=_SC_BOUNDS, ticks=[0.20, 0.50, 0.65, 0.855])
         cbar.ax.set_yticklabels(
-            ['Divergent\n(<0.40)', 'Slightly\nSimilar\n(0.40–0.60)',
-             'Moderately\nSimilar\n(0.60–0.70)', 'Highly\nSimilar\n(≥0.70)'],
-            fontsize=7.5)
+            ['Divergent\n(<0.40)', 'Slightly\nSimilar\n(0.40-0.60)',
+             'Moderately\nSimilar\n(0.60-0.70)', 'Highly\nSimilar\n(>=0.70)'],
+            fontsize=cbar_fontsize)
         cbar.ax.tick_params(length=0, pad=4)
         cbar.outline.set_visible(False)
     return im
@@ -707,44 +710,54 @@ def _draw_llm_groups(ax, versions, version_llms):
     if cur_llm is not None:
         groups.append((llm_start, n_ver - 1, cur_llm))
 
+    _ver_fs = 13 if PAPER_LAYOUT else 9.0
+    _llm_fs = 14 if PAPER_LAYOUT else 10
     # Tier 1: version labels with distinct colors, close to the heatmap
     for i, ver in enumerate(versions):
         ver_label = ver.split('|')[-1] if '|' in ver else ver
         col = _VER_LABEL_COLORS.get(ver_label, '#555555')
         y_frac = 1.0 - (i + 0.5) / n_ver
         ax.text(-0.018, y_frac, ver_label,
-                ha='right', va='center', fontsize=9.0, color=col,
+                ha='right', va='center', fontsize=_ver_fs, color=col,
                 fontweight='bold', transform=ax.transAxes, clip_on=False)
 
-    # Tier 2: LLM name horizontal (no rotation), bold, further left
+    # Tier 2: LLM name horizontal (no rotation), bold, further left.
+    # Afastado (~-0.30) para não colar no rótulo de versão (tier 1) com fonte grande.
+    _llm_x = -0.30 if PAPER_LAYOUT else -0.12
     for start, end, llm in groups:
         mid_row = (start + end) / 2
         y_frac = 1.0 - (mid_row + 0.5) / n_ver
-        ax.text(-0.12, y_frac, llm,
+        ax.text(_llm_x, y_frac, llm,
                 ha='right', va='center',
-                fontsize=10, fontweight='bold', color='#1A1A1A',
+                fontsize=_llm_fs, fontweight='bold', color='#1A1A1A',
                 transform=ax.transAxes, clip_on=False)
 
 
 def chart_overview(versions_data, versions, all_campos, version_llms=None):
     n_ver = len(versions); n_campo = len(all_campos)
     version_llms = version_llms or {}
-    cell_w = max(0.48, 8.0 / max(n_campo, 1))
-    # Paper: células mais baixas comprimem o espaço vertical do heatmap.
-    cell_h = max(0.32 if PAPER_LAYOUT else 0.40, 6.0 / max(n_ver, 1))
-    fig_w  = max(n_campo * cell_w + 4.0, 13)
+    # Paper: células largas o suficiente para os números "0.89" respirarem
+    # (sem colar nas bordas), e proporção ~quadrada por célula (não esticada).
+    cell_w = max(0.90 if PAPER_LAYOUT else 0.48, 8.0 / max(n_campo, 1))
+    cell_h = max(0.56 if PAPER_LAYOUT else 0.40, 6.0 / max(n_ver, 1))
+    fig_w  = max(n_campo * cell_w + (4.6 if PAPER_LAYOUT else 4.0), 13)
     fig_h  = max(n_ver   * cell_h + (1.6 if PAPER_LAYOUT else 2.0),  5.0)
 
     fig, ax = plt.subplots(figsize=(fig_w, fig_h))
-    fig.subplots_adjust(left=0.30, right=0.74, top=0.91, bottom=0.20)
+    fig.subplots_adjust(left=0.32, right=0.75, top=0.93, bottom=0.18)
 
     data = [[principal_score(c, versions_data[v].get(c, {}))
              for c in all_campos] for v in versions]
     y_labels = [ver.split('|')[-1] if '|' in ver else ver for ver in versions]
 
-    sci_heatmap(ax, fig, data, all_campos, y_labels,
-                fmt='.2f', ann_fontsize=max(5.5, min(7.5, 60/max(n_campo, n_ver))),
-                add_colorbar=True)
+    if PAPER_LAYOUT:
+        sci_heatmap(ax, fig, data, all_campos, y_labels, fmt='.2f',
+                    ann_fontsize=12, add_colorbar=True,
+                    label_fontsize=13, cbar_fontsize=11)
+    else:
+        sci_heatmap(ax, fig, data, all_campos, y_labels,
+                    fmt='.2f', ann_fontsize=max(5.5, min(7.5, 60/max(n_campo, n_ver))),
+                    add_colorbar=True)
 
     _draw_llm_groups(ax, versions, version_llms)
     buf = fig_to_buf(fig, dpi=200); plt.close('all')
@@ -1210,19 +1223,26 @@ def chart_omission_hallucination(versions, version_dfs, baseline_df, version_llm
         if llm not in LLM_PAL:
             LLM_PAL[llm] = FALLBACK[i % len(FALLBACK)]
 
+    # Threshold unificado: uma única linha/rótulo "20% threshold" vale para os
+    # dois painéis (omissão e alucinação), evitando legenda repetida.
+    THRESH_COLOR = '#E65100'
+
     x = np.arange(n_fields)
     if PAPER_LAYOUT:
-        # Altura comprimida: menos espaço vertical no paper sem perder leitura.
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 9),
-                                       gridspec_kw={'hspace': 0.55})
-        fig.subplots_adjust(left=0.05, right=0.70, top=0.92, bottom=0.11)
+        # Figura-fonte mais estreita => escala menos ao encaixar no paper =>
+        # fontes maiores no PDF final. Legenda única à direita.
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11.5, 9.8),
+                                       gridspec_kw={'hspace': 0.95})
+        fig.subplots_adjust(left=0.09, right=0.70, top=0.94, bottom=0.14)
     else:
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 12),
                                        gridspec_kw={'hspace': 0.50})
-        fig.subplots_adjust(left=0.05, right=0.66, top=0.93, bottom=0.10)
+        fig.subplots_adjust(left=0.05, right=0.72, top=0.93, bottom=0.10)
 
-    def _draw(ax, rates_dict, title, tcol):
-        import matplotlib.lines as mlines, matplotlib.patches as mpatches
+    _lab_fs = 16 if PAPER_LAYOUT else 11
+    _ttl_fs = 17 if PAPER_LAYOUT else 12
+
+    def _draw(ax, rates_dict, title):
         ax.set_facecolor('white')
         ax.axhline(0, color='#CCCCCC', linewidth=0.7)
         for ver in versions:
@@ -1231,35 +1251,40 @@ def chart_omission_hallucination(versions, version_dfs, baseline_df, version_llm
             vlabel = ver.split('|')[-1] if '|' in ver else ver
             mk, ls = VER_MK.get(vlabel, ('o', '-'))
             color  = LLM_PAL.get(llm, '#444444')
-            ax.plot(x, rates_dict[ver], color=color, linewidth=1.6,
+            ax.plot(x, rates_dict[ver], color=color, linewidth=1.8,
                     linestyle=ls, alpha=0.80, zorder=3)
-            ax.scatter(x, rates_dict[ver], s=70, marker=mk, color=color,
+            ax.scatter(x, rates_dict[ver], s=85, marker=mk, color=color,
                        zorder=5, edgecolors='white', linewidths=0.8, alpha=0.95)
-        ax.axhline(20, color=tcol, linestyle='--', linewidth=1.2, alpha=0.75, zorder=6)
+        ax.axhline(20, color=THRESH_COLOR, linestyle='--', linewidth=1.4, alpha=0.80, zorder=6)
         ax.set_xticks(x)
-        ax.set_xticklabels(fields, rotation=35, ha='right', fontsize=10)
+        ax.set_xticklabels(fields, rotation=35, ha='right', fontsize=_lab_fs)
+        ax.tick_params(axis='y', labelsize=_lab_fs - 1)
         ax.margins(x=0.03)
-        ax.set_ylabel('Rate (%)', fontsize=11)
-        ax.set_title(title, fontsize=12, fontweight='bold', pad=10)
+        ax.set_ylabel('Rate (%)', fontsize=_lab_fs)
+        ax.set_title(title, fontsize=_ttl_fs, fontweight='bold', pad=10)
         y_max = max((max(v) for v in rates_dict.values() if v), default=0)
         ax.set_ylim(-2, max(y_max + 10, 30))
         ax.grid(axis='y', alpha=0.30, linewidth=0.5)
         ax.spines[['top', 'right']].set_visible(False)
         for xi in range(n_fields):
             if any(rates_dict.get(v, [0]*n_fields)[xi] > 20 for v in versions):
-                ax.axvspan(xi - 0.45, xi + 0.45, alpha=0.06, color=tcol, zorder=0)
-        llm_h = [mpatches.Patch(color=LLM_PAL[llm], label=llm) for llm in llm_ordered]
-        ver_h = [
-            mlines.Line2D([], [], color='#555', linestyle='-',  marker='o', ms=6, label='TMMv1'),
-            mlines.Line2D([], [], color='#555', linestyle='--', marker='s', ms=6, label='TMMv2'),
-            mlines.Line2D([], [], color='#555', linestyle=':',  marker='D', ms=6, label='TMMv3'),
-            mlines.Line2D([], [], color=tcol,   linestyle='--', linewidth=1.2, label='20% threshold'),
-        ]
-        ax.legend(handles=llm_h + ver_h, fontsize=11, loc='upper left',
-                  bbox_to_anchor=(1.02, 1.0), borderaxespad=0, framealpha=0.92)
+                ax.axvspan(xi - 0.45, xi + 0.45, alpha=0.06, color=THRESH_COLOR, zorder=0)
 
-    _draw(ax1, omit_rates,   'Omission Rate  (merged empty, baseline filled)',      '#E65100')
-    _draw(ax2, halluc_rates, 'Hallucination Rate  (merged filled, baseline empty)',  '#F9A825')
+    _draw(ax1, omit_rates,   'Omission Rate  (merged empty, baseline filled)')
+    _draw(ax2, halluc_rates, 'Hallucination Rate  (merged filled, baseline empty)')
+
+    # Uma única legenda compartilhada pelos dois painéis, centralizada à direita.
+    import matplotlib.lines as mlines, matplotlib.patches as mpatches
+    llm_h = [mpatches.Patch(color=LLM_PAL[llm], label=llm) for llm in llm_ordered]
+    ver_h = [
+        mlines.Line2D([], [], color='#555', linestyle='-',  marker='o', ms=8, label='TMMv1'),
+        mlines.Line2D([], [], color='#555', linestyle='--', marker='s', ms=8, label='TMMv2'),
+        mlines.Line2D([], [], color='#555', linestyle=':',  marker='D', ms=8, label='TMMv3'),
+        mlines.Line2D([], [], color=THRESH_COLOR, linestyle='--', linewidth=1.4, label='20% threshold'),
+    ]
+    fig.legend(handles=llm_h + ver_h, fontsize=(16 if PAPER_LAYOUT else 11),
+               loc='center left', bbox_to_anchor=(0.715, 0.5),
+               borderaxespad=0, framealpha=0.92, edgecolor='#CCCCCC')
 
     buf = fig_to_buf(fig); plt.close('all')
     return buf, 920, 580
@@ -1417,8 +1442,9 @@ def _build_omission_matrix(wb, versions, version_dfs, baseline_df, version_llms=
         fig, ax = plt.subplots(figsize=(10, 6))
         fig.subplots_adjust(left=0.10, right=0.72, top=0.88, bottom=0.13)
     ax.set_facecolor('white')
-    ax.set_xlabel('Omission Rate (%) — avg across fields',  fontsize=11, labelpad=6)
-    ax.set_ylabel('Hallucination Rate (%) — avg across fields', fontsize=11, labelpad=6)
+    ax.set_xlabel('Omission Rate (%), avg. across fields',  fontsize=14, labelpad=6)
+    ax.set_ylabel('Hallucination Rate (%), avg. across fields', fontsize=14, labelpad=6)
+    ax.tick_params(axis='both', labelsize=13)
 
     for ver in versions:
         if ver not in agg: continue
@@ -1450,9 +1476,9 @@ def _build_omission_matrix(wb, versions, version_dfs, baseline_df, version_llms=
         mlines.Line2D([], [], color='#E65100', ls='--', lw=1.2, label='Omission > 20%'),
     ]
     if PAPER_LAYOUT:
-        ax.legend(handles=llm_h + ver_h, fontsize=9, loc='upper center',
-                  bbox_to_anchor=(0.5, -0.10), ncol=3, borderaxespad=0,
-                  framealpha=0.92, columnspacing=1.0, handletextpad=0.5)
+        ax.legend(handles=llm_h + ver_h, fontsize=12, loc='upper center',
+                  bbox_to_anchor=(0.5, -0.11), ncol=3, borderaxespad=0,
+                  framealpha=0.92, columnspacing=1.2, handletextpad=0.5)
     else:
         ax.legend(handles=llm_h + ver_h, fontsize=10, loc='upper left',
                   bbox_to_anchor=(1.02, 1.0), borderaxespad=0, framealpha=0.92)
@@ -1516,19 +1542,19 @@ def chart_all_llms(versions_data, versions, sem_campos, version_llms=None):
     if PAPER_LAYOUT:
         # Empilhado (2x1): proporção próxima do quadrado para uso lado a lado
         # com o heatmap Overview em meia coluna, sem esmagar os painéis.
-        fig, axes = plt.subplots(2, 1, figsize=(10.5, 7.6))
-        fig.subplots_adjust(hspace=0.52, left=0.09, right=0.78, top=0.94, bottom=0.09)
+        fig, axes = plt.subplots(2, 1, figsize=(9.2, 9.6))
+        fig.subplots_adjust(hspace=0.42, left=0.10, right=0.77, top=0.95, bottom=0.07)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(20, 6))
         fig.subplots_adjust(wspace=0.62, left=0.06, right=0.86, top=0.88, bottom=0.16)
 
     panels = [
         (axes[0], sem_campos, 'rouge_l',
-         'Semantic Fields — ROUGE-L by LLM & Version',
+         'Semantic Fields: ROUGE-L by LLM & Version',
          'ROUGE-L (mean +/- std across fields)', THRESH_SEM,
          'Divergent (<0.40)'),
         (axes[1], det_campos, 'det',
-         'Deterministic Fields — EM / F1-macro / Set-F1 by LLM & Version',
+         'Deterministic Fields: EM / F1-macro / Set-F1 by LLM & Version',
          'Score (mean +/- std across fields)', THRESH_DET,
          'Poor (<0.50)'),
     ]
@@ -1565,9 +1591,10 @@ def chart_all_llms(versions_data, versions, sem_campos, version_llms=None):
         for thr, col, lbl in thresholds:
             ax.axhline(thr, color=col, linestyle='--', linewidth=1.1, alpha=0.82, zorder=5)
         ax.set_xticks(x)
-        ax.set_xticklabels(llm_names, fontsize=10, fontweight='bold')
-        ax.set_ylim(0, 1.12); ax.set_ylabel(ylabel, fontsize=10)
-        ax.set_title(title, fontsize=12, fontweight='bold', pad=10)
+        ax.set_xticklabels(llm_names, fontsize=13, fontweight='bold')
+        ax.tick_params(axis='y', labelsize=12)
+        ax.set_ylim(0, 1.12); ax.set_ylabel(ylabel, fontsize=12)
+        ax.set_title(title, fontsize=14, fontweight='bold', pad=10)
         ax.grid(axis='y', alpha=0.35, linewidth=0.5)
         ax.spines[['top', 'right']].set_visible(False)
         ver_handles = ax.get_legend_handles_labels()[0]
@@ -1578,7 +1605,7 @@ def chart_all_llms(versions_data, versions, sem_campos, version_llms=None):
         ]
         below_patch = mpatches.Patch(color='#D7191C', alpha=0.55, label=below_lbl)
         ax.legend(handles=ver_handles + [sep] + thr_handles + [below_patch],
-                  fontsize=10, title='Version', title_fontsize=10,
+                  fontsize=11, title='Version', title_fontsize=11,
                   loc='upper left', bbox_to_anchor=(1.02, 1.0),
                   borderaxespad=0, framealpha=0.92, edgecolor='#CCCCCC')
         for xi in np.arange(0.5, n_llm, 1):
